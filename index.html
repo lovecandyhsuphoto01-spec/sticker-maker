@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>貼圖產生器</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft JhengHei",sans-serif;background:#f4f1fb;color:#333}
+header{background:#7c5cff;color:#fff;padding:14px 20px;font-size:20px;font-weight:bold}
+main{display:flex;flex-wrap:wrap;gap:20px;padding:20px;max-width:1000px;margin:auto}
+.panel{flex:1 1 320px;background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px #0001}
+h3{margin:14px 0 8px;font-size:15px}h3:first-child{margin-top:0}
+.tpls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tpls canvas{width:100%;border:3px solid transparent;border-radius:8px;cursor:pointer;background:#eee}
+.tpls canvas.sel{border-color:#7c5cff}
+label{display:block;font-size:13px;margin:8px 0 3px}
+input[type=text],select{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:15px}
+input[type=range]{width:100%}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:8px;background:#7c5cff;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#999;margin-top:8px}
+#out{width:100%;max-width:400px;display:block;margin:auto;border-radius:8px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px;touch-action:none;cursor:grab}
+.hint{font-size:12px;color:#888;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<header>🎨 貼圖產生器</header>
+<main>
+<div class="panel">
+  <h3>1. 選擇模板</h3>
+  <div class="tpls" id="tpls"></div>
+  <h3>2. 上傳相片</h3>
+  <input type="file" id="file" accept="image/*">
+  <label>縮放</label><input type="range" id="zoom" min="0.3" max="3" step="0.01" value="1">
+  <h3>3. 文字</h3>
+  <input type="text" id="text" value="太好了！" maxlength="20">
+  <div class="row">
+    <div><label>字體</label>
+    <select id="font">
+      <option value="Microsoft JhengHei">微軟正黑體</option>
+      <option value="DFKai-SB, KaiTi">標楷體</option>
+      <option value="PMingLiU, serif">新細明體</option>
+      <option value="Comic Sans MS, cursive">Comic Sans</option>
+      <option value="Impact">Impact</option>
+    </select></div>
+    <div><label>大小</label><input type="range" id="size" min="20" max="120" value="64"></div>
+  </div>
+  <div class="row">
+    <div><label>文字顏色</label><input type="color" id="color" value="#ffffff"></div>
+    <div><label>外框顏色</label><input type="color" id="stroke" value="#000000"></div>
+    <div><label>位置</label><select id="pos"><option value="bottom">下方</option><option value="center">中間</option><option value="top">上方</option></select></div>
+  </div>
+  <button id="dl">⬇ 下載圖片 (PNG)</button>
+  <button class="sec" id="reset">重設相片位置</button>
+</div>
+<div class="panel">
+  <h3>預覽</h3>
+  <canvas id="out" width="512" height="512"></canvas>
+  <div class="hint">拖曳預覽可移動相片，滾輪可縮放</div>
+</div>
+</main>
+<script>
+const W=512;
+const out=document.getElementById('out'),ctx=out.getContext('2d');
+const $=id=>document.getElementById(id);
+function fill(c,col){c.fillStyle=col;c.fillRect(0,0,W,W)}
+function ring(c,col){c.strokeStyle=col;c.lineWidth=14;c.beginPath();c.arc(W/2,W/2,W/2-60,0,7);c.stroke()}
+function border(c,col){c.strokeStyle=col;c.lineWidth=16;c.strokeRect(8,8,W-16,W-16)}
+const templates=[
+ {name:'圓形',bg:c=>fill(c,'#ffe5ec'),shape:'circle',frame:c=>ring(c,'#ff6b9d')},
+ {name:'愛心',bg:c=>fill(c,'#fff0f5'),shape:'heart',frame:c=>{}},
+ {name:'方形',bg:c=>fill(c,'#e0f7ff'),shape:'round',frame:c=>border(c,'#3aa0ff')},
+ {name:'星星',bg:c=>fill(c,'#fff8d6'),shape:'star',frame:c=>{}},
+ {name:'漸層',bg:c=>{const g=c.createLinearGradient(0,0,W,W);g.addColorStop(0,'#ff9a9e');g.addColorStop(1,'#a18cd1');c.fillStyle=g;c.fillRect(0,0,W,W)},shape:'round',frame:c=>border(c,'#fff')},
+ {name:'圓點',bg:c=>{fill(c,'#fff');c.fillStyle='#ffd1dc';for(let x=0;x<W;x+=48)for(let y=0;y<W;y+=48){c.beginPath();c.arc(x+24,y+24,10,0,7);c.fill()}},shape:'circle',frame:c=>ring(c,'#ff8fab')},
+ {name:'透明',bg:c=>{},shape:'round',frame:c=>{}},
+ {name:'全版',bg:c=>fill(c,'#222'),shape:'full',frame:c=>{}},
+];
+function path(c,s){
+ c.beginPath();
+ if(s==='circle'){c.arc(W/2,W/2,W/2-60,0,7)}
+ else if(s==='round'){c.roundRect(50,50,W-100,W-100,50)}
+ else if(s==='full'){c.rect(0,0,W,W)}
+ else if(s==='heart'){const x=W/2,y=W/2+10,k=W/2-50;c.moveTo(x,y+k*0.9);c.bezierCurveTo(x-k*1.6,y+k*0.1,x-k*0.9,y-k*1.1,x,y-k*0.4);c.bezierCurveTo(x+k*0.9,y-k*1.1,x+k*1.6,y+k*0.1,x,y+k*0.9)}
+ else if(s==='star'){for(let i=0;i<10;i++){const r=i%2?105:230,a=-Math.PI/2+i*Math.PI/5;c[i?'lineTo':'moveTo'](W/2+r*Math.cos(a),W/2+r*Math.sin(a))}}
+ c.closePath();
+}
+let cur=0,img=null,ox=0,oy=0;
+function draw(c=ctx,opt={}){
+ const t=templates[opt.tpl??cur],showEmpty=opt.empty!==false,txt=opt.noText?'':$('text').value;
+ c.clearRect(0,0,W,W);t.bg(c);
+ c.save();path(c,t.shape);
+ if(img){
+  c.clip();
+  const z=+$('zoom').value,base=Math.max(W/img.width,W/img.height)*(t.shape==='full'?1:0.8),w=img.width*base*z,h=img.height*base*z;
+  c.drawImage(img,W/2-w/2+ox,W/2-h/2+oy,w,h);
+ }else if(showEmpty){c.fillStyle='#0002';c.fill();}
+ c.restore();
+ t.frame(c);
+ if(txt){
+  const f=$('font').value;let fs=+$('size').value;
+  c.font=`bold ${fs}px ${f}`;c.textAlign='center';c.textBaseline='middle';
+  while(c.measureText(txt).width>W-30&&fs>12){fs-=2;c.font=`bold ${fs}px ${f}`}
+  const y={top:fs/2+25,center:W/2,bottom:W-fs/2-25}[$('pos').value];
+  c.lineJoin='round';c.lineWidth=fs/5;c.strokeStyle=$('stroke').value;c.strokeText(txt,W/2,y);
+  c.fillStyle=$('color').value;c.fillText(txt,W/2,y);
+ }
+}
+function thumbs(){[...$('tpls').children].forEach((cv,i)=>draw(cv.getContext('2d'),{tpl:i,noText:true}))}
+templates.forEach((t,i)=>{
+ const cv=document.createElement('canvas');cv.width=cv.height=W;
+ cv.title=t.name;cv.onclick=()=>{cur=i;sel();draw()};$('tpls').append(cv);
+});
+function sel(){[...$('tpls').children].forEach((e,i)=>e.classList.toggle('sel',i===cur))}
+sel();thumbs();draw();
+$('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const im=new Image();im.onload=()=>{img=im;ox=oy=0;$('zoom').value=1;draw();thumbs()};im.src=URL.createObjectURL(f);
+};
+['zoom','text','font','size','color','stroke','pos'].forEach(id=>$(id).addEventListener('input',()=>draw()));
+$('reset').onclick=()=>{ox=oy=0;$('zoom').value=1;draw()};
+let drag=null;
+out.onpointerdown=e=>{drag=[e.clientX,e.clientY,ox,oy];out.setPointerCapture(e.pointerId)};
+out.onpointermove=e=>{if(!drag)return;const k=W/out.clientWidth;ox=drag[2]+(e.clientX-drag[0])*k;oy=drag[3]+(e.clientY-drag[1])*k;draw()};
+out.onpointerup=()=>drag=null;
+out.onwheel=e=>{e.preventDefault();const z=$('zoom');z.value=+z.value-Math.sign(e.deltaY)*0.05;draw()};
+$('dl').onclick=()=>{
+ const c=document.createElement('canvas');c.width=c.height=W;draw(c.getContext('2d'),{empty:false});
+ const a=document.createElement('a');a.download='sticker.png';a.href=c.toDataURL('image/png');a.click();
+};
+</script>
+</body>
+</html>
