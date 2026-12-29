@@ -43,13 +43,7 @@ button.sec{background:#999;margin-top:8px}
   <input type="text" id="text" value="太好了！" maxlength="20">
   <div class="row">
     <div><label>字體</label>
-    <select id="font">
-      <option value="Microsoft JhengHei">微軟正黑體</option>
-      <option value="DFKai-SB, KaiTi">標楷體</option>
-      <option value="PMingLiU, serif">新細明體</option>
-      <option value="Comic Sans MS, cursive">Comic Sans</option>
-      <option value="Impact">Impact</option>
-    </select></div>
+    <select id="font"></select></div>
     <div><label>大小</label><input type="range" id="size" min="20" max="120" value="64"></div>
   </div>
   <div class="row">
@@ -68,6 +62,70 @@ button.sec{background:#999;margin-top:8px}
 </main>
 <script>
 const W=512;
+// 100 種字體：[顯示名稱, 字體家族, 類型(s=系統字體, g=Google Fonts 需連網), 備用字體]
+const FONTS=[
+ // 中文 50 種
+ ['微軟正黑體','Microsoft JhengHei','s','sans-serif'],['微軟雅黑','Microsoft YaHei','s','sans-serif'],
+ ['標楷體','DFKai-SB','s','serif'],['楷體','KaiTi','s','serif'],['新細明體','PMingLiU','s','serif'],
+ ['細明體','MingLiU','s','serif'],['宋體','SimSun','s','serif'],['黑體','SimHei','s','sans-serif'],
+ ['仿宋','FangSong','s','serif'],['等線','DengXian','s','sans-serif'],['蘋方-繁','PingFang TC','s','sans-serif'],
+ ['黑體-繁','Heiti TC','s','sans-serif'],['宋體-繁','Songti TC','s','serif'],['楷體-繁','Kaiti TC','s','serif'],
+ ['思源黑體 TC','Noto Sans TC','g','sans-serif'],['思源宋體 TC','Noto Serif TC','g','serif'],
+ ['思源黑體 SC','Noto Sans SC','g','sans-serif'],['思源宋體 SC','Noto Serif SC','g','serif'],
+ ['思源黑體 HK','Noto Sans HK','g','sans-serif'],['思源宋體 HK','Noto Serif HK','g','serif'],
+ ['霞鶩文楷 TC','LXGW WenKai TC','g','serif'],['霞鶩文楷','LXGW WenKai','g','serif'],
+ ['寒蟬全圓體','Chocolate Classical Sans','g','sans-serif'],['仙人掌明體','Cactus Classical Serif','g','serif'],
+ ['芫荽','Iansui','g','cursive'],['粉圓體','Huninn','g','sans-serif'],
+ ['站酷快樂體','ZCOOL KuaiLe','g','cursive'],['站酷慶科黃油體','ZCOOL QingKe HuangYou','g','cursive'],
+ ['站酷小薇','ZCOOL XiaoWei','g','serif'],['馬善政楷書','Ma Shan Zheng','g','cursive'],
+ ['志莽行書','Zhi Mang Xing','g','cursive'],['龍藏體','Long Cang','g','cursive'],
+ ['劉建毛草','Liu Jian Mao Cao','g','cursive'],['Zen 丸ゴシック','Zen Maru Gothic','g','sans-serif'],
+ ['Zen 角ゴシック','Zen Kaku Gothic New','g','sans-serif'],['Kiwi 丸','Kiwi Maru','g','serif'],
+ ['M PLUS 圓體','M PLUS Rounded 1c','g','sans-serif'],['M PLUS 1p','M PLUS 1p','g','sans-serif'],
+ ['Sawarabi 黑體','Sawarabi Gothic','g','sans-serif'],['Sawarabi 明朝','Sawarabi Mincho','g','serif'],
+ ['Klee One 手寫','Klee One','g','cursive'],['Yomogi 手寫','Yomogi','g','cursive'],
+ ['Shippori 明朝','Shippori Mincho','g','serif'],['Zen 古董體','Zen Antique','g','serif'],
+ ['DotGothic16 點陣','DotGothic16','g','monospace'],['Dela Gothic 粗黑','Dela Gothic One','g','sans-serif'],
+ ['RocknRoll 搖滾','RocknRoll One','g','sans-serif'],['Reggae 雷鬼','Reggae One','g','serif'],
+ ['Potta 筆刷','Potta One','g','cursive'],['Mochiy Pop 流行','Mochiy Pop One','g','sans-serif'],
+ // 英文 50 種
+ ['Arial','Arial','s','sans-serif'],['Verdana','Verdana','s','sans-serif'],['Tahoma','Tahoma','s','sans-serif'],
+ ['Trebuchet MS','Trebuchet MS','s','sans-serif'],['Times New Roman','Times New Roman','s','serif'],
+ ['Georgia','Georgia','s','serif'],['Courier New','Courier New','s','monospace'],
+ ['Comic Sans MS','Comic Sans MS','s','cursive'],['Impact','Impact','s','sans-serif'],
+ ['Palatino Linotype','Palatino Linotype','s','serif'],
+ ['Roboto','Roboto','g','sans-serif'],['Open Sans','Open Sans','g','sans-serif'],['Lato','Lato','g','sans-serif'],
+ ['Montserrat','Montserrat','g','sans-serif'],['Poppins','Poppins','g','sans-serif'],['Oswald','Oswald','g','sans-serif'],
+ ['Raleway','Raleway','g','sans-serif'],['Nunito','Nunito','g','sans-serif'],['Quicksand','Quicksand','g','sans-serif'],
+ ['Fredoka','Fredoka','g','sans-serif'],['Baloo 2','Baloo 2','g','cursive'],['Bebas Neue','Bebas Neue','g','sans-serif'],
+ ['Anton','Anton','g','sans-serif'],['Lobster','Lobster','g','cursive'],['Pacifico','Pacifico','g','cursive'],
+ ['Dancing Script','Dancing Script','g','cursive'],['Satisfy','Satisfy','g','cursive'],['Caveat','Caveat','g','cursive'],
+ ['Permanent Marker','Permanent Marker','g','cursive'],['Bangers','Bangers','g','cursive'],
+ ['Chewy','Chewy','g','cursive'],['Luckiest Guy','Luckiest Guy','g','cursive'],['Righteous','Righteous','g','sans-serif'],
+ ['Press Start 2P','Press Start 2P','g','monospace'],['Orbitron','Orbitron','g','sans-serif'],
+ ['Playfair Display','Playfair Display','g','serif'],['Merriweather','Merriweather','g','serif'],
+ ['Abril Fatface','Abril Fatface','g','serif'],['Cinzel','Cinzel','g','serif'],['Special Elite','Special Elite','g','cursive'],
+ ['Shadows Into Light','Shadows Into Light','g','cursive'],['Indie Flower','Indie Flower','g','cursive'],
+ ['Amatic SC','Amatic SC','g','cursive'],['Gloria Hallelujah','Gloria Hallelujah','g','cursive'],
+ ['Rubik','Rubik','g','sans-serif'],['Fugaz One','Fugaz One','g','sans-serif'],['Archivo Black','Archivo Black','g','sans-serif'],
+ ['Titan One','Titan One','g','cursive'],['Creepster','Creepster','g','cursive'],['Fredericka the Great','Fredericka the Great','g','cursive'],
+ ['Monoton','Monoton','g','cursive'],
+];
+const fontSel=document.getElementById('font');
+FONTS.forEach(([n,f,k,g],i)=>{const o=document.createElement('option');o.value=i;o.textContent=(i<50?'中 ':'英 ')+n;o.style.fontFamily=`"${f}",${g}`;fontSel.append(o)});
+const loaded={};
+function fontCss(){const [,f,,g]=FONTS[+fontSel.value];return `"${f}",${g}`}
+function loadFont(){
+ const [,f,k]=FONTS[+fontSel.value];
+ if(k!=='g'){return}
+ if(!loaded[f]){
+  const l=document.createElement('link');l.rel='stylesheet';
+  l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(f).replace(/%20/g,'+')+'&display=swap';
+  document.head.append(l);loaded[f]=1;
+ }
+ const t=document.getElementById('text').value||'A';
+ document.fonts.load(`bold 64px "${f}"`,t).then(()=>{draw();thumbs()}).catch(()=>{});
+}
 const out=document.getElementById('out'),ctx=out.getContext('2d');
 const $=id=>document.getElementById(id);
 function fill(c,col){c.fillStyle=col;c.fillRect(0,0,W,W)}
@@ -122,7 +180,7 @@ function draw(c=ctx,opt={}){
  c.restore();
  t.frame(c);
  if(txt){
-  const f=$('font').value;let fs=+$('size').value;
+  const f=fontCss();let fs=+$('size').value;
   c.font=`bold ${fs}px ${f}`;c.textAlign='center';c.textBaseline='middle';
   while(c.measureText(txt).width>W-30&&fs>12){fs-=2;c.font=`bold ${fs}px ${f}`}
   const y={top:fs/2+25,center:W/2,bottom:W-fs/2-25}[$('pos').value];
@@ -141,7 +199,9 @@ $('file').onchange=e=>{
  const f=e.target.files[0];if(!f)return;
  const im=new Image();im.onload=()=>{img=im;ox=oy=0;$('zoom').value=1;setRot(0);draw();thumbs()};im.src=URL.createObjectURL(f);
 };
-['zoom','text','font','size','color','stroke','pos'].forEach(id=>$(id).addEventListener('input',()=>draw()));
+['zoom','text','size','color','stroke','pos'].forEach(id=>$(id).addEventListener('input',()=>draw()));
+$('font').addEventListener('change',()=>{draw();loadFont()});
+$('text').addEventListener('change',loadFont);
 function setRot(v){v=((v+180)%360+360)%360-180;$('rot').value=v;$('rv').textContent=Math.round(v)}
 $('rot').addEventListener('input',()=>setRot(+$('rot').value));
 $('r90').onclick=()=>{setRot(+$('rot').value+90);draw()};
